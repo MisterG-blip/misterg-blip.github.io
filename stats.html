@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mister G – Klick-Statistik</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: #111;
+            color: #eee;
+            padding: 2rem;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        h1 { font-size: 1.5rem; margin-bottom: 1.5rem; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            text-align: left;
+            padding: 0.6rem 0.8rem;
+            border-bottom: 1px solid #444;
+        }
+        th { color: #888; font-weight: normal; text-transform: uppercase; font-size: 0.8rem; }
+        tr:hover { background: #1c1c1c; }
+        .count { text-align: right; font-weight: bold; color: #ffcc00; }
+        .status { color: #888; margin-bottom: 1rem; }
+        .refresh {
+            margin-top: 1.5rem;
+            background: #222;
+            border: 1px solid #444;
+            color: #eee;
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .refresh:hover { background: #333; }
+    </style>
+</head>
+<body>
+    <h1>📊 Klick-Statistik – Mister G Portal</h1>
+    <p class="status" id="status">Lade Daten …</p>
+    <table id="statsTable" style="display:none;">
+        <thead>
+            <tr>
+                <th>Spiel (gameId)</th>
+                <th class="count">Klicks</th>
+            </tr>
+        </thead>
+        <tbody id="statsBody"></tbody>
+    </table>
+    <button class="refresh" id="refreshBtn">Neu laden</button>
+
+    <script type="module">
+        import { db } from "./firebase-config.js";
+        import { ref, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+        const statusEl = document.getElementById("status");
+        const table = document.getElementById("statsTable");
+        const tbody = document.getElementById("statsBody");
+
+        // Optional: menschenlesbare Namen statt der internen gameId
+        const nameMap = {
+            stillness: "LS: Echo Protocol",
+            cube_runner: "Cube Runner",
+            WNS: "Whisker and Stone",
+            CFM: "A Cloud for ..."
+        };
+
+        async function loadStats() {
+            statusEl.textContent = "Lade Daten …";
+            table.style.display = "none";
+            tbody.innerHTML = "";
+
+            try {
+                const snapshot = await get(ref(db, "games"));
+                if (!snapshot.exists()) {
+                    statusEl.textContent = "Noch keine Klicks erfasst.";
+                    return;
+                }
+
+                const data = snapshot.val();
+                const rows = Object.entries(data)
+                    .map(([gameId, val]) => ({
+                        gameId,
+                        views: (val && typeof val.views === "number") ? val.views : 0
+                    }))
+                    .sort((a, b) => b.views - a.views);
+
+                for (const row of rows) {
+                    const tr = document.createElement("tr");
+                    const label = nameMap[row.gameId] || row.gameId;
+                    tr.innerHTML = `<td>${label} <span style="color:#666">(${row.gameId})</span></td><td class="count">${row.views}</td>`;
+                    tbody.appendChild(tr);
+                }
+
+                statusEl.textContent = `Zuletzt aktualisiert: ${new Date().toLocaleString("de-DE")}`;
+                table.style.display = "table";
+            } catch (err) {
+                console.error(err);
+                statusEl.textContent = "Fehler beim Laden: " + err.message;
+            }
+        }
+
+        document.getElementById("refreshBtn").addEventListener("click", loadStats);
+        loadStats();
+    </script>
+</body>
+</html>
