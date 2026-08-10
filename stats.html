@@ -47,6 +47,8 @@
             <tr>
                 <th>Spiel (gameId)</th>
                 <th class="count">Klicks</th>
+                <th>Erster Klick</th>
+                <th>Letzter Klick</th>
             </tr>
         </thead>
         <tbody id="statsBody"></tbody>
@@ -85,14 +87,28 @@
                 const rows = Object.entries(data)
                     .map(([gameId, val]) => ({
                         gameId,
-                        views: (val && typeof val.views === "number") ? val.views : 0
+                        views: (val && typeof val.views === "number") ? val.views : 0,
+                        firstClick: val && val.firstClick ? val.firstClick : null,
+                        lastClick: val && val.lastClick ? val.lastClick : null
                     }))
                     .sort((a, b) => b.views - a.views);
+
+                function fmt(ts) {
+                    if (!ts) return "–";
+                    return new Date(ts).toLocaleString("de-DE", {
+                        day: "2-digit", month: "2-digit", year: "2-digit",
+                        hour: "2-digit", minute: "2-digit"
+                    });
+                }
 
                 for (const row of rows) {
                     const tr = document.createElement("tr");
                     const label = nameMap[row.gameId] || row.gameId;
-                    tr.innerHTML = `<td>${label} <span style="color:#666">(${row.gameId})</span></td><td class="count">${row.views}</td>`;
+                    tr.innerHTML = `
+                        <td>${label} <span style="color:#666">(${row.gameId})</span></td>
+                        <td class="count">${row.views}</td>
+                        <td>${fmt(row.firstClick)}</td>
+                        <td>${fmt(row.lastClick)}</td>`;
                     tbody.appendChild(tr);
                 }
 

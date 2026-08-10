@@ -17,11 +17,17 @@ const db = getDatabase(app);
 
 function trackClick(gameId) {
   console.log("TRACK FUNCTION RUN:", gameId);
-  const gameRef = ref(db, `games/${gameId}/views`);
+  const gameRef = ref(db, `games/${gameId}`);
 
   get(gameRef).then(snapshot => {
-    const current = snapshot.val() || 0;
-    set(gameRef, current + 1);
+    const data = snapshot.val() || {};
+    const now = Date.now();
+
+    set(gameRef, {
+      views: (data.views || 0) + 1,
+      firstClick: data.firstClick || now, // bleibt beim allerersten Klick stehen
+      lastClick: now                       // wird bei jedem Klick aktualisiert
+    });
   });
 }
 
